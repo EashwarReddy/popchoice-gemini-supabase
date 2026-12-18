@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PopChoice — AI Movie Recommender</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Carter+One&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="brand-header">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56" fill="none">
+            <path
+              d="M20 24C14.5 24 11 20 12 15C13 10.5 17.5 8 22 10C24 6 29 4 33 6C37 4 42 6 44 10C48.5 8 53 11 53 16C53.5 20.5 50 24 45 24H20Z"
+              fill="#FFE082"
+            />
+            <circle cx="24" cy="14" r="3.5" fill="#FFF8E1" />
+            <circle cx="33" cy="11" r="4" fill="#FFF8E1" />
+            <circle cx="42" cy="15" r="3.5" fill="#FFF8E1" />
+            <path d="M16 24H48L43 56H21L16 24Z" fill="#E63946" />
+            <path d="M23 24H29L27 56H23L23 24Z" fill="#FFFDF7" />
+            <path d="M35 24H41L39 56H35L35 24Z" fill="#FFFDF7" />
+            <path d="M14 24H50V29H14V24Z" fill="#C1121F" rx="2" />
+          </svg>
+        </div>
+        <h1 class="brand-title">PopChoice</h1>
+        <p class="brand-subtitle">
+          AI movie recommendations powered by Gemini &amp; Supabase Vector Search
+        </p>
+
+        <div class="status-bar">
+          <span id="gemini-status-pill" class="status-pill">Gemini: Checking...</span>
+          <span id="supabase-status-pill" class="status-pill">Supabase: Checking...</span>
+          <button type="button" id="open-library-btn" class="ghost-btn">
+            Watchlist (0)
+          </button>
+          <button type="button" id="open-settings-btn" class="ghost-btn">
+            API Setup
+          </button>
+        </div>
+      </header>
+
+      <main class="card" id="main-card">
+        <div id="mode-tabs" class="mode-tabs" role="tablist" aria-label="Recommendation mode">
+          <button
+            type="button"
+            class="mode-tab active"
+            data-mode="solo"
+            role="tab"
+            aria-selected="true"
+          >
+            Solo Pick
+          </button>
+          <button
+            type="button"
+            class="mode-tab"
+            data-mode="group"
+            role="tab"
+            aria-selected="false"
+          >
+            Group Night
+          </button>
+        </div>
+
+        <!-- Solo Questionnaire -->
+        <form id="solo-form" class="view-section">
+          <div class="field-group">
+            <label for="solo-favorite">What&apos;s your favorite movie and why?</label>
+            <textarea
+              id="solo-favorite"
+              rows="3"
+              placeholder="e.g., Inception or Everything Everywhere All at Once — I love clever sci-fi, emotional stakes, and mind-bending twists."
+              required
+            ></textarea>
+          </div>
+
+          <div class="field-group">
+            <label>Are you in the mood for something new or a classic?</label>
+            <div class="pill-group" data-target="solo-era">
+              <button type="button" class="choice-pill active" data-value="any">
+                Surprise Me
+              </button>
+              <button type="button" class="choice-pill" data-value="new">
+                New (2020+)
+              </button>
+              <button type="button" class="choice-pill" data-value="classic">
+                Classic (Pre-2020)
+              </button>
+            </div>
+            <input type="hidden" id="solo-era" value="any" />
+          </div>
+
+          <div class="field-group">
+            <label>Do you wanna have fun or do you want something serious?</label>
+            <div class="pill-group" data-target="solo-mood">
+              <button type="button" class="choice-pill active" data-value="Fun, witty, and entertaining">
+                Fun &amp; Entertaining
+              </button>
+              <button type="button" class="choice-pill" data-value="Serious, intense, or thought-provoking">
+                Serious &amp; Deep
+              </button>
+              <button type="button" class="choice-pill" data-value="High-stakes action and adventure">
+                Action-Packed
+              </button>
+              <button type="button" class="choice-pill" data-value="Mystery, suspense, or thriller">
+                Mystery / Thriller
+              </button>
+            </div>
+            <input type="hidden" id="solo-mood" value="Fun, witty, and entertaining" />
+          </div>
+
+          <div class="field-group">
+            <label>How much time do you have?</label>
+            <div class="pill-group" data-target="solo-runtime">
+              <button type="button" class="choice-pill active" data-value="">
+                Any Length
+              </button>
+              <button type="button" class="choice-pill" data-value="125">
+                Under 2h
+              </button>
+              <button type="button" class="choice-pill" data-value="105">
+                Quick (&lt;1h 45m)
+              </button>
+            </div>
+            <input type="hidden" id="solo-runtime" value="" />
+          </div>
+
+          <div class="field-group">
+            <label for="solo-extra">Anything else? <span class="muted">(optional)</span></label>
+            <input
+              type="text"
+              id="solo-extra"
+              placeholder="e.g., Watching with family, love Christopher Nolan, animated..."
+            />
+          </div>
+
+          <button type="submit" class="primary-btn">Let&apos;s Go</button>
+        </form>
+
+        <!-- Group Night Setup & Stepper -->
+        <section id="group-section" class="view-section hidden">
+          <div id="group-setup">
+            <div class="field-group">
+              <label for="group-count">How many people are watching?</label>
+              <div class="pill-group" data-target="group-count">
+                <button type="button" class="choice-pill active" data-value="2">2 People</button>
+                <button type="button" class="choice-pill" data-value="3">3 People</button>
+                <button type="button" class="choice-pill" data-value="4">4 People</button>
+              </div>
+              <input type="hidden" id="group-count" value="2" />
+            </div>
+
+            <div class="field-group">
+              <label>How much time do you have?</label>
+              <div class="pill-group" data-target="group-runtime">
+                <button type="button" class="choice-pill active" data-value="">
+                  Any Length
+                </button>
+                <button type="button" class="choice-pill" data-value="125">
+                  Under 2h
+                </button>
+                <button type="button" class="choice-pill" data-value="105">
+                  Quick (&lt;1h 45m)
+                </button>
+              </div>
+              <input type="hidden" id="group-runtime" value="" />
+            </div>
+
+            <button type="button" id="start-group-btn" class="primary-btn">
+              Start Group Quiz
+            </button>
+          </div>
+
+          <form id="group-person-form" class="hidden">
+            <div class="stepper-header">
+              <span id="person-badge" class="person-badge">Person 1 of 2</span>
+              <button type="button" id="cancel-group-btn" class="text-link">Change group size</button>
+            </div>
+
+            <div class="field-group">
+              <label for="group-favorite">What&apos;s your favorite movie and why?</label>
+              <textarea
+                id="group-favorite"
+                rows="3"
+                placeholder="e.g., Top Gun: Maverick because of the thrilling action and nostalgia."
+                required
+              ></textarea>
+            </div>
+
+            <div class="field-group">
+              <label>New or classic vibe?</label>
+              <div class="pill-group" data-target="group-era">
+                <button type="button" class="choice-pill active" data-value="any">
+                  Surprise Me
+                </button>
+                <button type="button" class="choice-pill" data-value="new">
+                  New (2020+)
+                </button>
+                <button type="button" class="choice-pill" data-value="classic">
+                  Classic (Pre-2020)
+                </button>
+              </div>
+              <input type="hidden" id="group-era" value="any" />
+            </div>
+
+            <div class="field-group">
+              <label>Mood preference?</label>
+              <div class="pill-group" data-target="group-mood">
+                <button type="button" class="choice-pill active" data-value="Fun, witty, and entertaining">
+                  Fun &amp; Entertaining
+                </button>
+                <button type="button" class="choice-pill" data-value="Serious, intense, or thought-provoking">
+                  Serious &amp; Deep
+                </button>
+                <button type="button" class="choice-pill" data-value="High-stakes action and adventure">
+                  Action-Packed
+                </button>
+                <button type="button" class="choice-pill" data-value="Mystery, suspense, or thriller">
+                  Mystery / Thriller
+                </button>
+              </div>
+              <input type="hidden" id="group-mood" value="Fun, witty, and entertaining" />
+            </div>
+
+            <button type="submit" id="group-next-btn" class="primary-btn">
+              Next Person
+            </button>
+          </form>
+        </section>
+
+        <!-- Loading State -->
+        <section id="loading-section" class="view-section hidden" aria-live="polite">
+          <div class="loader-wrap">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="loading-text" class="loading-text">Finding your perfect movie...</p>
+          </div>
+        </section>
+
+        <!-- Results View -->
+        <section id="result-section" class="view-section hidden">
+          <div class="result-meta-top">
+            <span id="pick-rank-badge" class="rank-badge">#1 Top Pick</span>
+            <span id="similarity-badge" class="similarity-badge"></span>
+          </div>
+
+          <h2 id="result-title" class="result-title"></h2>
+          <p id="result-details" class="result-details"></p>
+          <div id="result-genres" class="genre-row"></div>
+
+          <p id="result-tagline" class="result-tagline"></p>
+          <p id="result-reason" class="result-reason"></p>
+
+          <div class="result-quick-tools">
+            <button type="button" id="watchlist-toggle-btn" class="tool-btn">
+              + Save to Watchlist
+            </button>
+            <button type="button" id="seen-skip-btn" class="tool-btn">
+              Already Seen (Skip)
+            </button>
+            <a
+              id="trailer-link"
+              class="tool-btn tool-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Watch Trailer ↗
+            </a>
+          </div>
+
+          <form id="refine-form" class="refine-form">
+            <input
+              type="text"
+              id="refine-input"
+              placeholder="Refine this pick (e.g., shorter, funnier, animated)..."
+              required
+            />
+            <button type="submit" class="refine-btn">Refine</button>
+          </form>
+
+          <div class="result-source-note" id="result-source-note"></div>
+
+          <div class="result-actions">
+            <button type="button" id="next-movie-btn" class="secondary-btn">
+              Next Movie
+            </button>
+            <button type="button" id="go-again-btn" class="primary-btn">
+              Go Again
+            </button>
+          </div>
+        </section>
+
+        <p id="error-banner" class="error-banner hidden" role="alert"></p>
+      </main>
+    </div>
+
+    <!-- Watchlist & Seen Movies Modal -->
+    <div id="library-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="library-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="library-title">Your Watchlist &amp; Seen Movies</h2>
+          <button type="button" id="close-library-btn" class="icon-close" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <div class="library-section">
+          <div class="library-subheader">
+            <h3>Saved Watchlist</h3>
+            <button type="button" id="clear-watchlist-btn" class="text-link">Clear all</button>
+          </div>
+          <ul id="watchlist-list" class="library-list"></ul>
+        </div>
+
+        <div class="library-section">
+          <div class="library-subheader">
+            <h3>Already Seen (Excluded from Picks)</h3>
+            <button type="button" id="clear-seen-btn" class="text-link">Reset seen</button>
+          </div>
+          <ul id="seen-list" class="library-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- API & Supabase Setup Modal -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="settings-title">Gemini &amp; Supabase Setup</h2>
+          <button type="button" id="close-settings-btn" class="icon-close" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <p class="modal-desc">
+          Keys can be set in <code>.env</code> or saved in your browser for testing. For production, set a Supabase Edge Function URL to keep your Gemini key server-side.
+        </p>
+
+        <form id="settings-form" class="modal-form">
+          <div class="field-group">
+            <label for="cfg-gemini-key">Gemini API Key</label>
+            <input
+              type="password"
+              id="cfg-gemini-key"
+              placeholder="AIza..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="cfg-gemini-model">Gemini Model</label>
+            <input
+              type="text"
+              id="cfg-gemini-model"
+              placeholder="gemini-3.8-flash"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="cfg-supabase-url">Supabase URL <span class="muted">(optional)</span></label>
+            <input
+              type="url"
+              id="cfg-supabase-url"
+              placeholder="https://your-project-ref.supabase.co"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="cfg-supabase-key">Supabase Anon / Publishable Key <span class="muted">(optional)</span></label>
+            <input
+              type="password"
+              id="cfg-supabase-key"
+              placeholder="sb_publishable_... or eyJ..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="cfg-recommend-url">Edge Function Proxy URL <span class="muted">(optional, hides Gemini key)</span></label>
+            <input
+              type="url"
+              id="cfg-recommend-url"
+              placeholder="https://your-project-ref.supabase.co/functions/v1/recommend"
+            />
+          </div>
+
+          <div id="seed-status" class="seed-status hidden"></div>
+
+          <div class="modal-actions">
+            <button type="button" id="seed-browser-btn" class="secondary-btn">
+              Seed Movies to Supabase
+            </button>
+            <button type="submit" class="primary-btn">Save Settings</button>
+          </div>
+          <button type="button" id="clear-settings-btn" class="text-link center-link">
+            Reset Browser Overrides (Use .env)
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "Scrim-s05qo7r",
+  "description": "https://scrimba.com/ai-engineer-path-c02v/~023",
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "seed": "node seed.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@google/genai": "^3.10.0",
+    "@supabase/supabase-js": "^2.120.1",
+    "dotenv": "^18.0.10",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
